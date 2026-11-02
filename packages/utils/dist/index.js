@@ -978,6 +978,8 @@
         const methodCache = {};
         // Cache for getTokens results
         const tokensCache = {};
+        // Cache for the parsed layout of each mask
+        const layoutCache = {};
         // Cache for autoCasting results
         const autoCastingCache = {};
 
@@ -1739,32 +1741,33 @@
             '#(.{1})##0?(.{1}[0#]+)?( ?;(.*)?)?': function(v) {
                 // Process first the number
                 parseMethods['[0#]+([.,]{1}0*#*)?'].call(this, v, true);
-                // Create the separators
-                let separator = this.tokens[this.index].substring(1,2);
-
 
                 let currentValue = this.values[this.index];
-                // Remove existing separators and negative sign
+                // The value is already grouped: only a new digit in the integer part changes it
+                if (! (v >= '0' && v <= '9') || currentValue.indexOf(this.decimal) !== -1) {
+                    return;
+                }
+                // Create the separators
+                let separator = this.tokens[this.index].substring(1,2);
+                // Remove existing separators
                 currentValue = currentValue.replaceAll(separator, '');
                 // Process separators
-                let val = currentValue.split(this.decimal);
-                if (val[0].length > 3) {
-                    let number = [];
+                if (currentValue.length > 3) {
+                    let number = '';
                     let count = 0;
-                    for (var j = val[0].length - 1; j >= 0 ; j--) {
-                        let c = val[0][j];
-                        if (c >= 0 && c <= 9) {
+                    for (let j = currentValue.length - 1; j >= 0 ; j--) {
+                        let c = currentValue[j];
+                        if (c >= '0' && c <= '9') {
                             if (count && ! (count % 3)) {
-                                number.unshift(separator);
+                                number = separator + number;
                             }
                             count++;
                         }
-                        number.unshift(c);
+                        number = c + number;
                     }
-                    val[0] = number.join('');
+                    currentValue = number;
                 }
-                // Reconstruct the value
-                this.values[this.index] = val.join(this.decimal);
+                this.values[this.index] = currentValue;
             },
             '[0#]+([.,]{1}0*#*)?E{1}\\+0+': function(v) {
                 parseMethods['[0#]+([.,]{1}0*#*)?'].call(this, v);
@@ -2247,6 +2250,26 @@
 
         // TODO, get negative mask automatically based on the input sign?
 
+        /**
+         * Parse the parts of a mask that do not depend on the value
+         */
+        const getLayout = function(mask) {
+            const layout = {};
+            // Transform Excel locale patterns (e.g., [$$-409]#,##0.00) - only if pattern exists
+            if (mask.indexOf('[$') !== -1) {
+                mask = transformExcelLocaleMask(mask);
+            }
+            // Cleaning the mask
+            layout.mask = cleanMask(mask, layout);
+            // Get tokens which are the methods for parsing
+            layout.tokens = getTokens(layout.mask);
+            // Get methods from the tokens
+            layout.methods = getMethodsFromTokens(layout.tokens);
+            // Type
+            layout.type = getType(layout);
+            return layout;
+        }
+
         const getConfig = function(config, value) {
             // Internal default control of the mask system
             const control = {
@@ -2313,21 +2336,28 @@
                     control.section = mask;
                 }
 
-                // Transform Excel locale patterns (e.g., [$$-409]#,##0.00) - only if pattern exists
-                if (mask.indexOf('[$') !== -1) {
-                    mask = transformExcelLocaleMask(mask);
+                // The layout depends only on the mask: parse it once
+                let layout = layoutCache[mask];
+                if (layout === undefined) {
+                    layout = layoutCache[mask] = getLayout(mask);
                 }
-
-                // Cleaning the mask
-                mask = cleanMask(mask, control);
+                if (layout.parenthesisForNegativeNumbers) {
+                    control.parenthesisForNegativeNumbers = true;
+                }
                 // Get only the first mask for now and remove
-                control.mask = mask;
-                // Get tokens which are the methods for parsing
-                let tokens = control.tokens = getTokens(mask);
-                // Get methods from the tokens
-                control.methods = getMethodsFromTokens(tokens);
-                // Type
-                control.type = getType(control);
+                control.mask = layout.mask;
+                // Tokens and methods are shared and read-only
+                control.tokens = layout.tokens;
+                control.methods = layout.methods;
+                control.type = layout.type;
+
+                // Decimal only for numbers. Without options, it comes from the mask
+                if (isNumeric(control.type) && ! control.decimal && ! control.locale) {
+                    if (layout.decimal === undefined) {
+                        layout.decimal = getDecimal.call(control);
+                    }
+                    control.decimal = layout.decimal;
+                }
             }
 
             // Decimal only for numbers
