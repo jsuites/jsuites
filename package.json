@@ -26,22 +26,22 @@
     },
     "main": "dist/jsuites.js",
     "types": "dist/jsuites.d.ts",
-    "version": "6.5.1",
+    "version": "6.6.1",
     "bugs": "https://github.com/jsuites/jsuites/issues",
     "homepage": "https://github.com/jsuites/jsuites",
     "docs": "https://jsuites.net",
     "download": "https://github.com/jsuites/jsuites/archive/master.zip",
     "dependencies": {
-        "@jsuites/utils": "^6.1.0",
+        "@jsuites/utils": "^6.2.1",
         "@lemonadejs/calendar": "^5.9.3",
         "@lemonadejs/color": "^5.8.0",
-        "@lemonadejs/contextmenu": "^5.8.4",
-        "@lemonadejs/dropdown": "^5.8.3",
+        "@lemonadejs/contextmenu": "^5.8.6",
+        "@lemonadejs/dropdown": "^5.8.4",
         "@lemonadejs/modal": "^5.8.3",
         "@lemonadejs/rating": "^5.8.1",
         "@lemonadejs/switch": "^5.8.0",
         "@lemonadejs/tabs": "^5.8.0",
-        "@lemonadejs/topmenu": "^5.8.0"
+        "@lemonadejs/topmenu": "^5.8.1"
     },
     "devDependencies": {
         "@babel/preset-env": "^7.28.5",

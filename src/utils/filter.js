@@ -13,8 +13,9 @@ const validTags = [
 // Dangerous tags that should be completely removed
 const dangerousTags = ['script', 'object', 'embed', 'applet', 'meta', 'base', 'link', 'iframe'];
 
-// Valid properties (added id, class, title, alt for better editor support)
-const validProperty = ['width', 'height', 'align', 'border', 'src', 'href', 'tabindex', 'id', 'class', 'title', 'alt'];
+// Valid properties (added id, class, title, alt for better editor support).
+// colspan, rowspan, cellpadding and cellspacing: the structure of tables
+const validProperty = ['width', 'height', 'align', 'border', 'src', 'href', 'tabindex', 'id', 'class', 'title', 'alt', 'colspan', 'rowspan', 'cellpadding', 'cellspacing'];
 
 // Tags that are allowed to have src attribute
 const tagsAllowedSrc = ['img', 'audio', 'video', 'source'];
@@ -22,8 +23,12 @@ const tagsAllowedSrc = ['img', 'audio', 'video', 'source'];
 // Tags that are allowed to have href attribute
 const tagsAllowedHref = ['a'];
 
-// Valid CSS attributes
-const validStyle = ['color', 'font-weight', 'font-size', 'background', 'background-color', 'margin', 'padding', 'text-align', 'text-decoration'];
+// Valid CSS attributes. Width, height, display and the margins keep the
+// size and the position of images (the image menu of the editor) and the
+// column widths of tables
+const validStyle = ['color', 'font-weight', 'font-size', 'background', 'background-color', 'margin', 'padding', 'text-align', 'text-decoration',
+    'margin-top', 'margin-right', 'margin-bottom', 'margin-left', 'width', 'height', 'display', 'vertical-align', 'line-height',
+    'border', 'border-color', 'border-style', 'border-width'];
 
 // Function to decode HTML entities (prevents bypassing with &#106;avascript:)
 function decodeHTMLEntities(text) {

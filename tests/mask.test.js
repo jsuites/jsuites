@@ -691,6 +691,25 @@ describe('jSuites mask', () => {
         });
     });
 
+    describe('Mask layout cache', () => {
+        test('options of one call do not leak into the next call with the same mask', () => {
+            expect(jSuites.mask.render(1234.5, { mask: '0.00' }, true)).toBe('1234.50');
+            expect(jSuites.mask.render('1234,5', { mask: '0.00', decimal: ',' }, true)).toBe('1234,5');
+            expect(jSuites.mask.render(1234.5, { mask: '0.00' }, true)).toBe('1234.50');
+        });
+
+        test('parenthesis for negative numbers belongs to its own mask', () => {
+            expect(jSuites.mask.render(-5, { mask: '(#,##0.00)' }, true)).toBe('(5.00)');
+            expect(jSuites.mask.render(-5, { mask: '#,##0.00' }, true)).toBe('-5.00');
+        });
+
+        test('thousands separators while typing', () => {
+            const typed = ['1', '12', '1234', '12345', '1234567', '1234567.', '1234567.8', '-1234567.89'];
+            expect(typed.map(v => jSuites.mask(v, { mask: '#,##0.00' }))).toEqual(['1', '12', '1,234', '12,345', '1,234,567', '1,234,567.', '1,234,567.8', '-1,234,567.89']);
+            expect(['1', '1234', '1234567', '1234567,8'].map(v => jSuites.mask(v, { mask: '#.##0,00' }))).toEqual(['1', '1.234', '1.234.567', '1.234.567,8']);
+        });
+    });
+
     describe('Extract', () => {
         test('Extract date value', () => {
             expect(jSuites.mask.extract('25/12/2025', { mask: 'dd/mm/yyyy' })).toBeCloseTo(46016);
