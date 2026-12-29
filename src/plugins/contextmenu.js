@@ -26,6 +26,12 @@ function Contextmenu() {
         // Class definition
         el.classList.add('jcontextmenu');
 
+        var trackingTimer = null;
+
+        function onMouseWheel() {
+            obj.close();
+        }
+
         /**
          * Open contextmenu
          */
@@ -43,7 +49,8 @@ function Contextmenu() {
             }
 
             // Add to the opened components monitor
-            Tracking(obj, true);
+            trackingTimer = Tracking(obj, true);
+            window.addEventListener('mousewheel', onMouseWheel);
 
             // Show context menu
             el.classList.add('jcontextmenu-focus');
@@ -98,6 +105,13 @@ function Contextmenu() {
          * Close menu
          */
         obj.close = function () {
+            if (Component.current === obj) {
+                Component.current = null;
+                window.removeEventListener('mousewheel', onMouseWheel);
+                // Closing before the next tick must also cancel pending registration.
+                clearTimeout(trackingTimer);
+                trackingTimer = null;
+            }
             if (el.classList.contains('jcontextmenu-focus')) {
                 el.classList.remove('jcontextmenu-focus');
             }
@@ -283,10 +297,6 @@ function Contextmenu() {
         if (obj.options.items) {
             obj.create(obj.options.items);
         }
-
-        window.addEventListener("mousewheel", function () {
-            obj.close();
-        });
 
         el.contextmenu = obj;
 

@@ -5,7 +5,7 @@
         });
 
         // Start after all events
-        setTimeout(function() {
+        return setTimeout(function() {
             window['jSuitesStateControl'].push(component);
         }, 0);
 
