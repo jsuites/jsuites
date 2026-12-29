@@ -1,6 +1,54 @@
 const jSuites = require('../dist/jsuites');
 
 describe('contextmenu', () => {
+    describe('open and close', () => {
+        beforeEach(() => {
+            jest.useFakeTimers();
+        });
+
+        afterEach(() => {
+            jest.restoreAllMocks();
+            jest.useRealTimers();
+        });
+
+        test('listens for mousewheel only while open', () => {
+            const add = jest.spyOn(window, 'addEventListener');
+            const remove = jest.spyOn(window, 'removeEventListener');
+            const menu = jSuites.contextmenu(document.createElement('div'));
+            expect(add).not.toHaveBeenCalledWith('mousewheel', expect.any(Function));
+
+            menu.open({ x: 0, y: 0 });
+            jest.runOnlyPendingTimers();
+            expect(window.jSuitesStateControl).toContain(menu);
+            const [, listener] = add.mock.calls.find(([type]) => type === 'mousewheel');
+
+            window.dispatchEvent(new Event('mousewheel'));
+            expect(menu.isOpened()).toBe(false);
+            expect(remove).toHaveBeenCalledWith('mousewheel', listener);
+            expect(jSuites.contextmenu.current).toBeNull();
+            expect(window.jSuitesStateControl).not.toContain(menu);
+        });
+
+        test('reopening or replacing a menu leaves only the active menu tracked', () => {
+            const first = jSuites.contextmenu(document.createElement('div'));
+            const second = jSuites.contextmenu(document.createElement('div'));
+            const point = { x: 0, y: 0 };
+
+            first.open(point);
+            first.open(point);
+            second.open(point);
+            first.close();
+            jest.runOnlyPendingTimers();
+            expect(first.isOpened()).toBe(false);
+            expect(jSuites.contextmenu.current).toBe(second);
+            expect(window.jSuitesStateControl).toEqual([second]);
+
+            window.dispatchEvent(new Event('mousewheel'));
+            expect(second.isOpened()).toBe(false);
+            expect(window.jSuitesStateControl).toEqual([]);
+        });
+    });
+
     test('contextmenu instance', () => {
         document.body.innerHTML = '<div id="myDiv"></div>';
         let div = document.getElementById('myDiv')
